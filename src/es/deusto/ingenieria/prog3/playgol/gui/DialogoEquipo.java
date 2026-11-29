@@ -15,78 +15,66 @@ import javax.swing.JTextField;
 public class DialogoEquipo extends JDialog {
 
 	private JTextField txtNombre;
-    private JTextField txtCiudad;
+	private JTextField txtCiudad;
 
-    private boolean aceptado = false;
-    
-    super(ventana, "Añadir equipo", true);
+	private boolean aceptado = false;
 
-    public DialogoEquipo(JFrame ventana) {
-    	super(ventana, "Añadir equipo", true);
+	public DialogoEquipo(JFrame ventana) {
+		super(ventana, "Añadir equipo", true);
 
-        setSize(350, 220);
-        setLocationRelativeTo(ventana);
-        setLayout(new BorderLayout());
+		setSize(350, 220);
+		setLocationRelativeTo(ventana);
+		setLayout(new BorderLayout());
 
-        JPanel panelCampos = new JPanel(new GridLayout(2, 2, 5, 10));
+		JPanel panelCampos = new JPanel(new GridLayout(2, 2, 5, 10));
 
-        panelCampos.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
-        );
-        
-        panelCampos.add(new JLabel("Nombre:"));
-        txtNombre = new JTextField();
-        panelCampos.add(txtNombre);
+		panelCampos.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        panelCampos.add(new JLabel("Ciudad:"));
-        txtCiudad = new JTextField();
-        panelCampos.add(txtCiudad);
-        
-        add(panelCampos, BorderLayout.CENTER);
+		panelCampos.add(new JLabel("Nombre:"));
+		txtNombre = new JTextField();
+		panelCampos.add(txtNombre);
 
-        JPanel panelBotones = new JPanel();
+		panelCampos.add(new JLabel("Ciudad:"));
+		txtCiudad = new JTextField();
+		panelCampos.add(txtCiudad);
 
-        JButton btnAceptar = new JButton("Aceptar");
-        JButton btnCancelar = new JButton("Cancelar");
+		add(panelCampos, BorderLayout.CENTER);
 
-        btnAceptar.addActionListener(e -> {
-            if (txtNombre.getText().trim().isEmpty()
-                    || txtCiudad.getText().trim().isEmpty()) {
+		JPanel panelBotones = new JPanel();
 
-                JOptionPane.showMessageDialog(
-                    this,
-                    "Rellena todos los campos"
-                );
-                
-            } else {
-                aceptado = true;
-                dispose();
-            }
-        });
+		JButton btnAceptar = new JButton("Aceptar");
+		JButton btnCancelar = new JButton("Cancelar");
 
-        btnCancelar.addActionListener(e -> dispose());
+		btnAceptar.addActionListener(e -> {
+			if (txtNombre.getText().trim().isEmpty() || txtCiudad.getText().trim().isEmpty()) {
 
-        panelBotones.add(btnAceptar);
-        panelBotones.add(btnCancelar);
+				JOptionPane.showMessageDialog(this, "Rellena todos los campos");
 
-        add(panelBotones, BorderLayout.SOUTH);
+			} else {
+				aceptado = true;
+				dispose();
+			}
+		});
 
-    	
-    }
-    
-    public boolean isAceptado() {
-        return aceptado;
-    }
+		btnCancelar.addActionListener(e -> dispose());
 
-    public String getNombreEquipo() {
-        return txtNombre.getText().trim();
-    }
+		panelBotones.add(btnAceptar);
+		panelBotones.add(btnCancelar);
 
-    public String getCiudadEquipo() {
-        return txtCiudad.getText().trim();
-    }
+		add(panelBotones, BorderLayout.SOUTH);
 
+	}
 
+	public boolean isAceptado() {
+		return aceptado;
+	}
 
-    
+	public String getNombreEquipo() {
+		return txtNombre.getText().trim();
+	}
+
+	public String getCiudadEquipo() {
+		return txtCiudad.getText().trim();
+	}
+
 }
