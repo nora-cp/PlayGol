@@ -12,7 +12,7 @@ public class Torneo {
 	private List<Equipo> equipos;
 	private List<Partido> partidos;
 	
-	public Torneo (int id, String nombre, String Temporada, String estado) {
+	public Torneo (int id, String nombre, String temporada, String estado) {
 		this.id = id;
 		this.nombre = nombre;
 		this.temporada = temporada;

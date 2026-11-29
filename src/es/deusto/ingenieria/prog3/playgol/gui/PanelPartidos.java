@@ -80,7 +80,7 @@ public class PanelPartidos extends JPanel{
 				return;
 			}
 			
-			if (modelo.getValueAt(fila, 5).equals("Jugado")) {
+			if (modelo.getValueAt(fila, 6).equals("Jugado")) {
 				JOptionPane.showMessageDialog(this, "Este partido ya tiene resultado");
 				return;
 			}
@@ -105,8 +105,8 @@ public class PanelPartidos extends JPanel{
 					JOptionPane.showMessageDialog(this, "Los goles no pueden ser negativos");
 					return;
 				}
-				modelo.setValueAt(gl + " - " + gv, fila, 4);
-				modelo.setValueAt("Jugado", fila, 5);
+				modelo.setValueAt(gl + " - " + gv, fila, 5);
+				modelo.setValueAt("Jugado", fila, 6);
 			
 			}catch (NumberFormatException ex) {
 				JOptionPane.showMessageDialog(this, "Introduce números válidos");

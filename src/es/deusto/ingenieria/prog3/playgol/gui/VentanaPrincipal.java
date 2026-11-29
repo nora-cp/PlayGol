@@ -33,7 +33,7 @@ public class VentanaPrincipal extends JFrame {
 		panelContenido.add(panelPartidos, "PARTIDOS");
 		panelContenido.add(panelClasificacion, "CLASIFICACION");
 
-		// Panel de investigacion
+		// Panel de navegación
 		JPanel panelNavegacion = new JPanel(new FlowLayout());
 
 		JButton btnTorneos = new JButton("Torneos");
@@ -50,7 +50,7 @@ public class VentanaPrincipal extends JFrame {
 
 		// Eventos de navegacion
 		btnTorneos.addActionListener(e -> cardLayout.show(panelContenido, "TORNEOS"));
-		btnEquipos.addActionListener(e -> cardLayout.show(panelContenido, "PARTIDOS"));
+		btnEquipos.addActionListener(e -> cardLayout.show(panelContenido, "EQUIPOS"));
 		btnPartidos.addActionListener(e -> cardLayout.show(panelContenido, "PARTIDOS"));
 		btnClasificacion.addActionListener(e -> cardLayout.show(panelContenido, "CLASIFICACION"));
 		btnCerrarSesion.addActionListener(e -> {

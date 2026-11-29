@@ -19,11 +19,11 @@ public class Partido {
 		this.id = id;
 		this.torneo = torneo;
 		this.equipoLocal = equipoLocal;
-		equipoVisitante = equipoVisitante;
+		this.equipoVisitante = equipoVisitante;
 		this.fecha = fecha;
-		this.golesLocal = 0;
-		this.golesVisitante = 0;
-		this.jugado = false;
+		this.golesLocal = golesLocal;
+		this.golesVisitante = golesVisitante;
+		this.jugado = jugado;
 	}
 
 	public int getId() {

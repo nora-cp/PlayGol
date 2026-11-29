@@ -15,7 +15,7 @@ public class CrearTablas {
 				"id INTEGER PRIMARY KEY AUTOINCREMENT, "+
 				"nombre TEXT NOT NULL, "+
 				"nombreUsuario TEXT NOT NULL UNIQUE, "+
-				"contrasena TEXT NOL NULL)"
+				"contrasena TEXT NOT NULL)"
 			);
 			
 			stmt.executeUpdate(

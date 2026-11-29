@@ -77,14 +77,14 @@ public class PanelClasificacion extends JPanel{
 			buscarOCrearEquipo(equipos,local);	
 			buscarOCrearEquipo(equipos, visitante);
 			
-			String estado = modeloPartidos.getValueAt(i, 5).toString();
+			String estado = modeloPartidos.getValueAt(i, 6).toString();
 			
 			//solo contabilizar partidos jugados
 			if (!estado.equalsIgnoreCase("Jugado")) {
 				continue;
 			}
 			
-			String resultado = modeloPartidos.getValueAt(i, 4).toString();
+			String resultado = modeloPartidos.getValueAt(i, 5).toString();
 			
 			String[] goles = resultado.split("-");
 			
