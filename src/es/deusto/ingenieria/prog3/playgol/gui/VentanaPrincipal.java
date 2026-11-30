@@ -51,8 +51,12 @@ public class VentanaPrincipal extends JFrame {
 		// Eventos de navegacion
 		btnTorneos.addActionListener(e -> cardLayout.show(panelContenido, "TORNEOS"));
 		btnEquipos.addActionListener(e -> cardLayout.show(panelContenido, "EQUIPOS"));
-		btnPartidos.addActionListener(e -> cardLayout.show(panelContenido, "PARTIDOS"));
-		btnClasificacion.addActionListener(e -> cardLayout.show(panelContenido, "CLASIFICACION"));
+		btnPartidos.addActionListener(e -> {
+			panelPartidos.recargarTorneos();
+			cardLayout.show(panelContenido, "PARTIDOS");});
+		btnClasificacion.addActionListener(e -> {
+			panelClasificacion.recargarTorneos();
+			cardLayout.show(panelContenido, "CLASIFICACION");});
 		btnCerrarSesion.addActionListener(e -> {
 			dispose();
 			new VentanaLogin().setVisible(true);
