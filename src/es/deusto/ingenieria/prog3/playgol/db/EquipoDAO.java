@@ -88,6 +88,7 @@ public class EquipoDAO {
 			}
 
 			ps.setInt(4, equipo.getId());
+			ps.executeUpdate();
 		} catch (SQLException e) {
 			e.printStackTrace();
 		}

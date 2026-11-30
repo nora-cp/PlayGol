@@ -20,7 +20,7 @@ public class RendererClasificacion extends DefaultTableCellRenderer{
 			
 			if (row == 0) {
 				c.setBackground(new Color(190,235,190));
-			} else if (row == table.getRowCount() - 1){
+			} else if (row == table.getRowCount() - 1 && table.getRowCount() > 1){
 				c.setBackground(new Color(245,190,190));
 			} else {
 				c.setBackground(Color.WHITE);

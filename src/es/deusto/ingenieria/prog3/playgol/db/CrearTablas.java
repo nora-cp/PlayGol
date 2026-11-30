@@ -26,7 +26,7 @@ public class CrearTablas {
 			stmt.executeUpdate("CREATE TABLE IF NOT EXISTS partido (" + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
 					+ "torneo_id INTEGER, " + "equipo_local_id INTEGER, " + "equipo_visitante_id INTEGER, "
 					+ "fecha TEXT, " + "goles_local INTEGER DEFAULT 0, " + "goles_visitante INTEGER DEFAULT 0, "
-					+ "jugado INTEGER DEFAULT, " + "FOREIGN KEY (torneo_id) REFERENCES torneo(id), "
+					+ "jugado INTEGER DEFAULT 0, " + "FOREIGN KEY (torneo_id) REFERENCES torneo(id), "
 					+ "FOREIGN KEY (equipo_local_id) REFERENCES equipo(id), "
 					+ "FOREIGN KEY (equipo_visitante_id) REFERENCES equipo(id))");
 
