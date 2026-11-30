@@ -69,7 +69,7 @@ public class PanelTorneos extends JPanel {
 		add(panelSuperior, BorderLayout.NORTH);
 		add(scroll, BorderLayout.CENTER);
 		add(panelBotones, BorderLayout.SOUTH);
-
+		
 	}
 
 	private void anadirTorneo() {
