@@ -2,15 +2,21 @@ package es.deusto.ingenieria.prog3.playgol.gui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.time.LocalDate;
+import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+
+import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
+import es.deusto.ingenieria.prog3.playgol.domain.Partido;
+import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 
 public class PanelPartidos extends JPanel{
 	
 	private JTable tablaPartidos;
 	private DefaultTableModel modelo;	
-	private static DefaultTableModel modeloCompartido;
+	private JComboBox<Torneo> comboTorneos;
 	
 	public PanelPartidos() {
 		
@@ -19,7 +25,12 @@ public class PanelPartidos extends JPanel{
 		JLabel lblTitulo = new JLabel("GESTIÓN DE PARTIDOS");
 		
 		JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.LEFT));
+		
+		comboTorneos = new JComboBox<>();
+		
 		panelSuperior.add(lblTitulo);
+		panelSuperior.add(new JLabel("Torneo"));
+		panelSuperior.add(comboTorneos);
 		
 		String[] columnas = {"ID", "Torneo", "Local", "Visitante", "Fecha", "Resultado", "Estado"};
 		
@@ -29,122 +40,213 @@ public class PanelPartidos extends JPanel{
 				return false;
 			}
 		};
-		
-		modeloCompartido = modelo;
-	
+			
 		tablaPartidos = new JTable(modelo);
 		
 		JScrollPane scroll = new JScrollPane(tablaPartidos);
 		
-		JButton btnAñadir = new JButton("Añadir");
-		JButton btnResultado = new JButton("Registrar resultados");
+		JButton btnGenerar = new JButton("Generar partidos");
+		JButton btnResultado = new JButton("Registrar resultado");
 		JButton btnEliminar = new JButton("Eliminar");
 		
 		JPanel panelBotones = new JPanel();
-		panelBotones.add(btnAñadir);
+		panelBotones.add(btnGenerar);
 		panelBotones.add(btnResultado);
 		panelBotones.add(btnEliminar);
 		
+		cargarTorneos();
+		
+		comboTorneos.addActionListener(e -> actualizarTabla());
+		
 		// añadir
-		btnAñadir.addActionListener(e -> {
-			
-			//IAG
-			DialogoPartido dialogo = new DialogoPartido(
-					(javax.swing.JFrame) javax.swing.SwingUtilities
-                    .getWindowAncestor(this)
-                    );
-			dialogo.setVisible(true);
-			
-			if (dialogo.isAceptado()) {
-				
-				int id = modelo.getRowCount() + 1;
-				
-				modelo.addRow(new Object[] {
-						id,
-						"-",
-						dialogo.getEquipoLocal(),
-						dialogo.getEquipoVisitante(),
-						"-",
-						"Pendiente"
-				});
-			}
-		});
+		btnGenerar.addActionListener(e -> generarPartidos());
 		
 		// registrar resultado
-		btnResultado.addActionListener(e -> {
-			
-			int fila = tablaPartidos.getSelectedRow();
-			
-			if(fila == -1) {
-				JOptionPane.showMessageDialog(this, "Selecciona un partido");
-				return;
-			}
-			
-			if (modelo.getValueAt(fila, 6).equals("Jugado")) {
-				JOptionPane.showMessageDialog(this, "Este partido ya tiene resultado");
-				return;
-			}
-			
-			String golesLocal = JOptionPane.showInputDialog(this, "Goles del equipo local");
-			
-			if (golesLocal == null) {
-				return;
-			}
-			
-			String golesVisitante = JOptionPane.showInputDialog(this, "Goles del equipo visitante");
-			
-			if (golesVisitante == null) {
-				return;
-			}
-			
-			try {
-				int gl = Integer.parseInt(golesLocal);
-				int gv = Integer.parseInt(golesVisitante);
-				
-				if(gl < 0 || gv < 0) {
-					JOptionPane.showMessageDialog(this, "Los goles no pueden ser negativos");
-					return;
-				}
-				modelo.setValueAt(gl + " - " + gv, fila, 5);
-				modelo.setValueAt("Jugado", fila, 6);
-			
-			}catch (NumberFormatException ex) {
-				JOptionPane.showMessageDialog(this, "Introduce números válidos");
-			}
-		});
+		btnResultado.addActionListener(e -> registrarResultado());
 		
 		//Eliminar
-		
-		btnEliminar.addActionListener(e -> {
-			
-			int fila = tablaPartidos.getSelectedRow();
-			
-			if(fila == -1) {
-				JOptionPane.showMessageDialog(this, "Selecciona un partido");
-				return;
-			}
-			
-			 int respuesta = JOptionPane.showConfirmDialog(
-		                this,
-		                "¿Eliminar el partido seleccionado?",
-		                "Confirmar",
-		                JOptionPane.YES_NO_OPTION
-		            );
-			 
-			 if (respuesta == JOptionPane.YES_OPTION) {
-				 modelo.removeRow(fila);
-			 }
-		});
+		btnEliminar.addActionListener(e -> eliminarPartido());
 		
 		
 		add(panelSuperior,BorderLayout.NORTH);
 		add(scroll, BorderLayout.CENTER);
 		add(panelBotones, BorderLayout.SOUTH);
-
-
 		
+		actualizarTabla();
 	}
-	public static DefaultTableModel getModeloCompartido() {
-		return modeloCompartido;
+	
+	private void cargarTorneos() {
+		comboTorneos.removeAllItems();
+		
+		for (Torneo torneo : DatosCompeticion.torneos) {
+			comboTorneos.addItem(torneo);
+		}
+	}
+	
+	private Torneo getTorneoSeleccionado() {
+		return (Torneo) comboTorneos.getSelectedItem();
+	}
+	
+	private void generarPartidos() {
+		Torneo torneo = getTorneoSeleccionado();
+		
+		if (torneo == null) {
+			JOptionPane.showMessageDialog(this, "Primero debes crear un torneo");
+			return;
+		}
+		List<Equipo> equipos = torneo.getEquipos();
+		
+		if (equipos.size() < 2) {
+			JOptionPane.showMessageDialog(this, "El torneo necesita al menos 2 equipos");
+			return;
+		}
+		
+		for (Partido partido : DatosCompeticion.partidos) {
+			if (partido.getTorneo().getId() == torneo.getId()) {
+				JOptionPane.showMessageDialog(this,"Este torneo ya tiene partidos generados");
+				return;
+			}
+		}
+		List<Equipo[]> enfrentamientos = GeneradorPartidos.generar(equipos); 
+		
+		int id = obtenerNuevoID();
+		
+		for (Equipo[] enfrentamiento : enfrentamientos) {
+			Partido partido = new Partido(id, torneo, enfrentamiento[0], enfrentamiento[1], LocalDate.now(), 0, 0, false);
+			DatosCompeticion.partidos.add(partido);
+			torneo.agregarPartido(partido);
+			
+			id++;
+		}
+		
+		actualizarTabla();
+		JOptionPane.showMessageDialog(this, "Partidos generados correctamente");
+	}
+	
+	private int obtenerNuevoID() {
+		int idMayor = 0;
+		for (Partido partido : DatosCompeticion.partidos) {
+			if (partido.getId() > idMayor) {
+				idMayor = partido.getId();
+			}
+		}
+		
+		return idMayor + 1;
+	}
+	
+	public void actualizarTabla() {
+		modelo.setRowCount(0);
+		
+		Torneo torneo = getTorneoSeleccionado();
+		
+		if (torneo == null) {
+			return;
+		}
+		
+		for(Partido partido: DatosCompeticion.partidos) {
+			if (partido.getTorneo().getId() == torneo.getId()) {
+				String resultado;
+				
+				if (partido.isJugado()) {
+					resultado = partido.getGolesLocal() + " - " + partido.getGolesVisitante();
+				} else {
+					resultado = "-";
+				}
+				
+				String estado = partido.isJugado() ? "Jugado" : "Pendiente";
+				
+				modelo.addRow(new Object[] {
+						partido.getId(),
+						partido.getTorneo().getNombre(),
+						partido.getEquipoLocal().getNombre(),
+						partido.getEquipoVisitante().getNombre(),
+						partido.getFecha(),
+						resultado,
+						estado
+				});
+								
+			}
+		}
+	}
+	
+	private Partido buscarPartido(int id) {
+		for (Partido partido : DatosCompeticion.partidos) {
+			if  (partido.getId() == id) {
+				return partido;
+			}
+		}
+		return null;
+	}
+	
+	private Partido partidoSeleccionado() {
+		int fila = tablaPartidos.getSelectedRow();
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Seecciona un partido");
+			return null;
+		}
+		
+		int id = (int) modelo.getValueAt(fila, 0);
+		return buscarPartido(id);
+	}
+	
+	private void registrarResultado( ) {
+		Partido partido = partidoSeleccionado();
+		
+		if (partido == null) {
+			return;
+		}
+		
+		if(partido.isJugado()) {
+			JOptionPane.showMessageDialog(this, "El partido ya tiene resultado");
+			return;
+		}
+		
+		String golesLocal = JOptionPane.showInputDialog(this, "Goles de " + partido.getEquipoLocal().getNombre());
+		
+		if (golesLocal == null) {
+			return;
+		}
+		
+		String golesVisitante = JOptionPane.showInputDialog(this, "Goles de " + partido.getEquipoVisitante().getNombre());
+
+		if (golesVisitante == null) {
+			return;
+		}
+		
+		try {
+			int gl = Integer.parseInt(golesLocal);
+			int gv = Integer.parseInt(golesVisitante);
+			
+			partido.registrarResultado(gl, gv);
+			
+			actualizarTabla();
+			
+			JOptionPane.showMessageDialog(this, "Resultado registrado correctamente");
+			
+		}catch (NumberFormatException e) {
+			JOptionPane.showMessageDialog(this, "Introduce numeros enteros válidos.");
+			
+		} catch (IllegalArgumentException e) {
+			JOptionPane.showMessageDialog(this, e.getMessage());
+			
+		}
+	}
+	
+	private void eliminarPartido() {
+		Partido partido = partidoSeleccionado();
+		
+		if (partido == null) {
+			return;	
+		}
+		
+		int respuesta = JOptionPane.showConfirmDialog(this, "¿Quieres eliminar el partido seleccionado?",
+				"Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+		
+		if (respuesta == JOptionPane.YES_OPTION) {
+			 DatosCompeticion.partidos.remove(partido);
+			 partido.getTorneo().eliminarPartido(partido);
+			 actualizarTabla();
+			 
+		 }
 	}
 }
