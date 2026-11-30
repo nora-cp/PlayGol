@@ -12,6 +12,8 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.JComboBox;
+import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 
 public class PanelTorneos extends JPanel {
 
@@ -70,6 +72,7 @@ public class PanelTorneos extends JPanel {
 		add(scroll, BorderLayout.CENTER);
 		add(panelBotones, BorderLayout.SOUTH);
 
+		actualizarTabla();
 	}
 
 	private void anadirTorneo() {
@@ -79,7 +82,7 @@ public class PanelTorneos extends JPanel {
 
 		String[] estados = { "Pendiente", "En curso", "Finalizado" };
 
-		javax.swing.JComboBox<String> comboEstado = new javax.swing.JComboBox<>(estados);
+		JComboBox<String> comboEstado = new JComboBox<>(estados);
 
 		JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
 
@@ -109,7 +112,20 @@ public class PanelTorneos extends JPanel {
 
 			int id = obtenerNuevoID();
 
-			modelo.addRow(new Object[] { id, nombre, temporada, estado });
+			Torneo torneo = new Torneo(
+					id,
+					nombre,
+					temporada,
+					estado
+				);
+			DatosCompeticion.torneos.add(torneo);
+			
+			actualizarTabla();
+			
+			JOptionPane.showMessageDialog(
+					this,
+					"Torneo añadido correctamente"
+				);
 		}
 	}
 
@@ -120,17 +136,27 @@ public class PanelTorneos extends JPanel {
 		if (fila == -1) {
 			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
 			return;
-		}
+			}
+			
+			int id = Integer.parseInt(
+					modelo.getValueAt(fila,  0).toString()
+			);
+			
+			Torneo torneo = buscarTorneo(id);
+			
+			if (torneo == null) {
+				return;
+			}
+		
 
-		JTextField txtNombre = new JTextField(modelo.getValueAt(fila, 1).toString());
+		JTextField txtNombre = new JTextField(torneo.getNombre());
 
-		JTextField txtTemporada = new JTextField(modelo.getValueAt(fila, 2).toString());
+		JTextField txtTemporada = new JTextField(torneo.getTemporada());
 
 		String[] estados = { "Pendiente", "En curso", "Finalizado" };
 
-		javax.swing.JComboBox<String> comboEstado = new javax.swing.JComboBox<>(estados);
-
-		comboEstado.setSelectedItem(modelo.getValueAt(fila, 3).toString());
+		JComboBox<String> comboEstado = new JComboBox<>(estados);
+		comboEstado.setSelectedItem(torneo.getEstado());
 
 		JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
 
@@ -147,15 +173,28 @@ public class PanelTorneos extends JPanel {
 
 		if (opcion == JOptionPane.OK_OPTION) {
 
-			if (txtNombre.getText().trim().isEmpty() || txtTemporada.getText().trim().isEmpty()) {
 
-				JOptionPane.showMessageDialog(this, "Los campos no pueden estar vacíos.");
-				return;
+			String nombre = txtNombre.getText().trim();
+			String temporada = txtTemporada.getText().trim();
+			
+			if (nombre.isEmpty() || temporada.isEmpty()) {
+			    JOptionPane.showMessageDialog(
+			        this,
+			        "Los campos no pueden estar vacíos."
+			    );
+			    return;
 			}
-
-			modelo.setValueAt(txtNombre.getText().trim(), fila, 1);
-			modelo.setValueAt(txtTemporada.getText().trim(), fila, 2);
-			modelo.setValueAt(comboEstado.getSelectedItem(), fila, 3);
+			
+			torneo.setNombre(nombre);
+			torneo.setTemporada(temporada);
+			torneo.setEstado(comboEstado.getSelectedItem().toString());
+			
+			actualizarTabla();
+			
+			JOptionPane.showMessageDialog(
+					this,
+					"Torneo modificado correctamente"
+			);
 		}
 	}
 
@@ -167,12 +206,37 @@ public class PanelTorneos extends JPanel {
 			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
 			return;
 		}
+		
+		int id = Integer.parseInt(
+			    modelo.getValueAt(fila, 0).toString()
+			);
+		
+		Torneo torneo = buscarTorneo(id);
+
+		if (torneo == null) {
+		    return;
+		}
+		
+		if (!torneo.getEquipos().isEmpty()) {
+		    JOptionPane.showMessageDialog(
+		        this,
+		        "No puedes eliminar un torneo que tenga equipos."
+		    );
+		    return;
+		}
 
 		int opcion = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres eliminar el torneo?", "Eliminar torneo",
 				JOptionPane.YES_NO_OPTION);
 
 		if (opcion == JOptionPane.YES_OPTION) {
-			modelo.removeRow(fila);
+			DatosCompeticion.torneos.remove(torneo);
+
+			actualizarTabla();
+
+			JOptionPane.showMessageDialog(
+			    this,
+			    "Torneo eliminado correctamente."
+			);
 		}
 	}
 
@@ -181,28 +245,71 @@ public class PanelTorneos extends JPanel {
 		int fila = tablaTorneos.getSelectedRow();
 
 		if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
+			JOptionPane.showMessageDialog(this,  "Selecciona un torneo.");
+			return;
+		}
+		int id = Integer.parseInt(
+				modelo.getValueAt(fila, 0).toString());
+		
+		Torneo torneo = buscarTorneo(id);
+
+				if (torneo != null) {
+
+				    JOptionPane.showMessageDialog(
+				        this,
+				        "ID: " + torneo.getId()
+				        + "\nNombre: " + torneo.getNombre()
+				        + "\nTemporada: " + torneo.getTemporada()
+				        + "\nEstado: " + torneo.getEstado()
+				        + "\nNúmero de equipos: " + torneo.getEquipos().size(),
+				        "Información del torneo",
+				        JOptionPane.INFORMATION_MESSAGE
+				    );
+				}
 			return;
 		}
 
-		JOptionPane.showMessageDialog(this,
-				"ID: " + modelo.getValueAt(fila, 0) + "\nNombre: " + modelo.getValueAt(fila, 1) + "\nTemporada: "
-						+ modelo.getValueAt(fila, 2) + "\nEstado: " + modelo.getValueAt(fila, 3),
-				"Información del torneo", JOptionPane.INFORMATION_MESSAGE);
-	}
 
 	private int obtenerNuevoID() {
 
 		int max = 0;
 
-		for (int i = 0; i < modelo.getRowCount(); i++) {
+		for (Torneo torneo : DatosCompeticion.torneos) {
 
-			int id = Integer.parseInt(modelo.getValueAt(i, 0).toString());
-
-			if (id > max) {
-				max = id;
-			}
-		}
+            if (torneo.getId() > max) {
+                max = torneo.getId();
+            }
+        }
+		
 		return max + 1;
 	}
+	
+	// BUSCAR TORNEO
+    private Torneo buscarTorneo(int id) {
+
+        for (Torneo torneo : DatosCompeticion.torneos) {
+
+            if (torneo.getId() == id) {
+                return torneo;
+            }
+        }
+
+        return null;
+    }
+
+    // ACTUALIZAR TABLA
+    public void actualizarTabla() {
+
+        modelo.setRowCount(0);
+
+        for (Torneo torneo : DatosCompeticion.torneos) {
+
+            modelo.addRow(new Object[] {
+                torneo.getId(),
+                torneo.getNombre(),
+                torneo.getTemporada(),
+                torneo.getEstado()
+            });
+        }
+    }
 }
