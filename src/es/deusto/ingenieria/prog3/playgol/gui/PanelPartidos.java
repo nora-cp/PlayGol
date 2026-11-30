@@ -249,4 +249,11 @@ public class PanelPartidos extends JPanel{
 			 
 		 }
 	}
+	
+	public void recargarTorneos() {
+		cargarTorneos();
+		actualizarTabla();
+	}
+	
+	
 }
