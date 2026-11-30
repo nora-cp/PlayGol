@@ -15,11 +15,16 @@ import javax.swing.JComboBox;
 import javax.swing.JTextField;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
+import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaEquipos;
 
 public class PanelEquipos extends JPanel {
 
+	/**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
 	private JTable tablaEquipos;
-	private DefaultTableModel modelo;
+	private ModeloTablaEquipos modelo;
 
 	public PanelEquipos() {
 		setLayout(new BorderLayout(10, 10));
@@ -32,14 +37,7 @@ public class PanelEquipos extends JPanel {
 
 		// Tabla
 
-		String[] columnas = { "ID", "Nombre", "Ciudad", "Torneo" };
-
-		modelo = new DefaultTableModel(null, columnas) {
-			@Override
-			public boolean isCellEditable(int fila, int columna) {
-				return false;
-			}
-		};
+		modelo = new ModeloTablaEquipos(DatosCompeticion.equipos);
 
 		tablaEquipos = new JTable(modelo);
 
@@ -68,7 +66,6 @@ public class PanelEquipos extends JPanel {
 		add(panelBotones, BorderLayout.SOUTH);
 
 		actualizarTabla();
-
 	}
 
 	// AÑADIR EQUIPO
@@ -129,16 +126,7 @@ public class PanelEquipos extends JPanel {
 	// MODIFICAR EQUIPO
 	private void modificarEquipo() {
 
-		int fila = tablaEquipos.getSelectedRow();
-
-		if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
-			return;
-		}
-
-		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
-
-		Equipo equipo = buscarEquipo(id);
+		Equipo equipo = obtenerEquipoSeleccionado();
 
 		if (equipo == null) {
 			return;
@@ -179,16 +167,7 @@ public class PanelEquipos extends JPanel {
 	// ELIMINAR EQUIPO
 	private void eliminarEquipo() {
 
-		int fila = tablaEquipos.getSelectedRow();
-
-		if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
-			return;
-		}
-
-		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
-
-		Equipo equipo = buscarEquipo(id);
+		Equipo equipo = obtenerEquipoSeleccionado();
 
 		if (equipo == null) {
 			return;
@@ -214,19 +193,12 @@ public class PanelEquipos extends JPanel {
 	// CONSULTAR EQUIPO
 	private void consultarEquipo() {
 
-		int fila = tablaEquipos.getSelectedRow();
+		Equipo equipo = obtenerEquipoSeleccionado();
 
-		if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
+		if (equipo == null) {
 			return;
 		}
-
-		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
-
-		Equipo equipo = buscarEquipo(id);
-
-		if (equipo != null) {
-
+		
 			String nombreTorneo = "-";
 
 			if (equipo.getTorneo() != null) {
@@ -238,7 +210,7 @@ public class PanelEquipos extends JPanel {
 							+ equipo.getCiudad() + "\nTorneo: " + nombreTorneo,
 					"Información del equipo", JOptionPane.INFORMATION_MESSAGE);
 		}
-	}
+
 
 	// BUSCAR EQUIPO POR ID
 	private Equipo buscarEquipo(int id) {
@@ -265,21 +237,19 @@ public class PanelEquipos extends JPanel {
 
 		return max + 1;
 	}
+	
+	 private Equipo obtenerEquipoSeleccionado() {
+	    	int fila = tablaEquipos.getSelectedRow();
+	    	
+	    	if (fila == -1) {
+				JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
+				return null;
+				}
+	    	return modelo.getEquipoAt(tablaEquipos.convertRowIndexToModel(fila));
+	    }
 
 	// ACTUALIZAR TABLA
 	public void actualizarTabla() {
-
-		modelo.setRowCount(0);
-
-		for (Equipo equipo : DatosCompeticion.equipos) {
-
-			String nombreTorneo = "-";
-
-			if (equipo.getTorneo() != null) {
-				nombreTorneo = equipo.getTorneo().getNombre();
-			}
-
-			modelo.addRow(new Object[] { equipo.getId(), equipo.getNombre(), equipo.getCiudad(), nombreTorneo });
-		}
+		modelo.actualizarTabla();
 	}
 }
