@@ -2,8 +2,6 @@ package es.deusto.ingenieria.prog3.playgol.gui;
 
 import java.util.ArrayList;
 
-import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
