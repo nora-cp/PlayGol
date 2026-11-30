@@ -10,6 +10,11 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.table.DefaultTableModel;
+import java.awt.GridLayout;
+import javax.swing.JComboBox;
+import javax.swing.JTextField;
+import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
+import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 
 public class PanelEquipos extends JPanel {
 
@@ -53,90 +58,228 @@ public class PanelEquipos extends JPanel {
 		panelBotones.add(btnEliminar);
 		panelBotones.add(btnConsultar);
 
-		// AÑADIR
-		btnAnadir.addActionListener(e -> {
-
-			DialogoEquipo dialogo = new DialogoEquipo(
-					javax.swing.SwingUtilities.getWindowAncestor(this) instanceof javax.swing.JFrame
-							? (javax.swing.JFrame) javax.swing.SwingUtilities.getWindowAncestor(this)
-							: null);
-
-			dialogo.setVisible(true);
-
-			if (dialogo.isAceptado()) {
-
-				int id = modelo.getRowCount() + 1;
-
-				modelo.addRow(new Object[] { id, dialogo.getNombreEquipo(), dialogo.getCiudadEquipo(), "-" });
-			}
-		});
-
-		// MODIFICAR
-		btnModificar.addActionListener(e -> {
-
-			int fila = tablaEquipos.getSelectedRow();
-
-			if (fila == -1) {
-				JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
-				return;
-			}
-
-			String nombreActual = modelo.getValueAt(fila, 1).toString();
-			String ciudadActual = modelo.getValueAt(fila, 2).toString();
-
-			String nuevoNombre = JOptionPane.showInputDialog(this, "Nuevo nombre:", nombreActual);
-
-			if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
-				return;
-			}
-
-			String nuevaCiudad = JOptionPane.showInputDialog(this, "Nueva ciudad:", ciudadActual);
-
-			if (nuevaCiudad == null || nuevaCiudad.trim().isEmpty()) {
-				return;
-			}
-
-			modelo.setValueAt(nuevoNombre.trim(), fila, 1);
-			modelo.setValueAt(nuevaCiudad.trim(), fila, 2);
-		});
-
-		// ELIMINAR
-		btnEliminar.addActionListener(e -> {
-
-			int fila = tablaEquipos.getSelectedRow();
-
-			if (fila == -1) {
-				JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
-				return;
-			}
-
-			int respuesta = JOptionPane.showConfirmDialog(this, "¿Eliminar este equipo?", "Confirmar eliminación",
-					JOptionPane.YES_NO_OPTION);
-
-			if (respuesta == JOptionPane.YES_OPTION) {
-				modelo.removeRow(fila);
-			}
-		});
-
-		// CONSULTAR
-		btnConsultar.addActionListener(e -> {
-
-			int fila = tablaEquipos.getSelectedRow();
-
-			if (fila == -1) {
-				JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
-				return;
-			}
-
-			JOptionPane.showMessageDialog(this,
-					"ID: " + modelo.getValueAt(fila, 0) + "\nNombre: " + modelo.getValueAt(fila, 1) + "\nCiudad: "
-							+ modelo.getValueAt(fila, 2) + "\nTorneo: " + modelo.getValueAt(fila, 3),
-					"Información del equipo", JOptionPane.INFORMATION_MESSAGE);
-		});
+		btnAnadir.addActionListener(e -> anadirEquipo());
+		btnModificar.addActionListener(e -> modificarEquipo());
+		btnEliminar.addActionListener(e -> eliminarEquipo());
+		btnConsultar.addActionListener(e -> consultarEquipo());
 
 		add(panelSuperior, BorderLayout.NORTH);
 		add(scroll, BorderLayout.CENTER);
 		add(panelBotones, BorderLayout.SOUTH);
+
+		actualizarTabla();
+
 	}
 
+	// AÑADIR EQUIPO
+	private void anadirEquipo() {
+
+		if (DatosCompeticion.torneos.isEmpty()) {
+			JOptionPane.showMessageDialog(this, "Primero debes crear un torneo.");
+			return;
+		}
+
+		JTextField txtNombre = new JTextField();
+		JTextField txtCiudad = new JTextField();
+
+		JComboBox<Torneo> comboTorneos = new JComboBox<>(DatosCompeticion.torneos.toArray(new Torneo[0]));
+
+		JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
+
+		panel.add(new JLabel("Nombre:"));
+		panel.add(txtNombre);
+
+		panel.add(new JLabel("Ciudad:"));
+		panel.add(txtCiudad);
+
+		panel.add(new JLabel("Torneo:"));
+		panel.add(comboTorneos);
+
+		int opcion = JOptionPane.showConfirmDialog(this, panel, "Añadir equipo", JOptionPane.OK_CANCEL_OPTION);
+
+		if (opcion == JOptionPane.OK_OPTION) {
+
+			String nombre = txtNombre.getText().trim();
+			String ciudad = txtCiudad.getText().trim();
+			Torneo torneo = (Torneo) comboTorneos.getSelectedItem();
+
+			if (nombre.isEmpty() || ciudad.isEmpty()) {
+				JOptionPane.showMessageDialog(this, "Debes rellenar el nombre y la ciudad.");
+				return;
+			}
+
+			if (torneo == null) {
+				JOptionPane.showMessageDialog(this, "Debes seleccionar un torneo.");
+				return;
+			}
+
+			int id = obtenerNuevoID();
+
+			Equipo equipo = new Equipo(id, nombre, ciudad, torneo);
+
+			DatosCompeticion.equipos.add(equipo);
+			torneo.agregarEquipo(equipo);
+
+			actualizarTabla();
+
+			JOptionPane.showMessageDialog(this, "Equipo añadido correctamente.");
+		}
+	}
+
+	// MODIFICAR EQUIPO
+	private void modificarEquipo() {
+
+		int fila = tablaEquipos.getSelectedRow();
+
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
+			return;
+		}
+
+		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
+
+		Equipo equipo = buscarEquipo(id);
+
+		if (equipo == null) {
+			return;
+		}
+
+		JTextField txtNombre = new JTextField(equipo.getNombre());
+		JTextField txtCiudad = new JTextField(equipo.getCiudad());
+
+		JPanel panel = new JPanel(new GridLayout(2, 2, 5, 5));
+
+		panel.add(new JLabel("Nombre:"));
+		panel.add(txtNombre);
+
+		panel.add(new JLabel("Ciudad:"));
+		panel.add(txtCiudad);
+
+		int opcion = JOptionPane.showConfirmDialog(this, panel, "Modificar equipo", JOptionPane.OK_CANCEL_OPTION);
+
+		if (opcion == JOptionPane.OK_OPTION) {
+
+			String nombre = txtNombre.getText().trim();
+			String ciudad = txtCiudad.getText().trim();
+
+			if (nombre.isEmpty() || ciudad.isEmpty()) {
+				JOptionPane.showMessageDialog(this, "Los campos no pueden estar vacíos.");
+				return;
+			}
+
+			equipo.setNombre(nombre);
+			equipo.setCiudad(ciudad);
+
+			actualizarTabla();
+
+			JOptionPane.showMessageDialog(this, "Equipo modificado correctamente.");
+		}
+	}
+
+	// ELIMINAR EQUIPO
+	private void eliminarEquipo() {
+
+		int fila = tablaEquipos.getSelectedRow();
+
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
+			return;
+		}
+
+		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
+
+		Equipo equipo = buscarEquipo(id);
+
+		if (equipo == null) {
+			return;
+		}
+
+		int opcion = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres eliminar el equipo?", "Eliminar equipo",
+				JOptionPane.YES_NO_OPTION);
+
+		if (opcion == JOptionPane.YES_OPTION) {
+
+			DatosCompeticion.equipos.remove(equipo);
+
+			if (equipo.getTorneo() != null) {
+				equipo.getTorneo().eliminarEquipo(equipo);
+			}
+
+			actualizarTabla();
+
+			JOptionPane.showMessageDialog(this, "Equipo eliminado correctamente.");
+		}
+	}
+
+	// CONSULTAR EQUIPO
+	private void consultarEquipo() {
+
+		int fila = tablaEquipos.getSelectedRow();
+
+		if (fila == -1) {
+			JOptionPane.showMessageDialog(this, "Selecciona un equipo.");
+			return;
+		}
+
+		int id = Integer.parseInt(modelo.getValueAt(fila, 0).toString());
+
+		Equipo equipo = buscarEquipo(id);
+
+		if (equipo != null) {
+
+			String nombreTorneo = "-";
+
+			if (equipo.getTorneo() != null) {
+				nombreTorneo = equipo.getTorneo().getNombre();
+			}
+
+			JOptionPane.showMessageDialog(
+					this, "ID: " + equipo.getId() + "\nNombre: " + equipo.getNombre() + "\nCiudad: "
+							+ equipo.getCiudad() + "\nTorneo: " + nombreTorneo,
+					"Información del equipo", JOptionPane.INFORMATION_MESSAGE);
+		}
+	}
+
+	// BUSCAR EQUIPO POR ID
+	private Equipo buscarEquipo(int id) {
+
+		for (Equipo equipo : DatosCompeticion.equipos) {
+			if (equipo.getId() == id) {
+				return equipo;
+			}
+		}
+
+		return null;
+	}
+
+	// OBTENER NUEVO ID
+	private int obtenerNuevoID() {
+
+		int max = 0;
+
+		for (Equipo equipo : DatosCompeticion.equipos) {
+			if (equipo.getId() > max) {
+				max = equipo.getId();
+			}
+		}
+
+		return max + 1;
+	}
+
+	// ACTUALIZAR TABLA
+	public void actualizarTabla() {
+
+		modelo.setRowCount(0);
+
+		for (Equipo equipo : DatosCompeticion.equipos) {
+
+			String nombreTorneo = "-";
+
+			if (equipo.getTorneo() != null) {
+				nombreTorneo = equipo.getTorneo().getNombre();
+			}
+
+			modelo.addRow(new Object[] { equipo.getId(), equipo.getNombre(), equipo.getCiudad(), nombreTorneo });
+		}
+	}
 }
