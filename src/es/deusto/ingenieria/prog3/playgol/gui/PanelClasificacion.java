@@ -221,4 +221,8 @@ public class PanelClasificacion extends JPanel{
 	public JTable getTablaClasificacion() {
 		return tablaClasificacion;
 	}
+	
+	public void recargarTorneos() {
+		cargarTorneos();
+	}
 }
