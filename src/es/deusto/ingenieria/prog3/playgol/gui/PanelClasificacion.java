@@ -1,5 +1,8 @@
 package es.deusto.ingenieria.prog3.playgol.gui;
 
+import es.deusto.ingenieria.prog3.playgol.db.EquipoDAO;
+import es.deusto.ingenieria.prog3.playgol.db.PartidoDAO;
+import es.deusto.ingenieria.prog3.playgol.db.TorneoDAO;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
@@ -22,6 +25,10 @@ public class PanelClasificacion extends JPanel{
 	private ModeloTablaClasificacion modelo;
 	private JComboBox<Torneo> comboTorneos;
 	
+	private final PartidoDAO partidoDao = new PartidoDAO();
+	private final EquipoDAO equipoDao = new EquipoDAO();
+	private final TorneoDAO torneoDao = new TorneoDAO();
+	
 	public PanelClasificacion() {
 		
 		setLayout(new BorderLayout(10,10));
@@ -43,6 +50,7 @@ public class PanelClasificacion extends JPanel{
 		tablaClasificacion = new JTable(modelo);
 		
 		tablaClasificacion.setDefaultRenderer(Object.class, new RendererClasificacion());
+		tablaClasificacion.setDefaultRenderer(Integer.class, new RendererClasificacion());
 		
 		JScrollPane scroll = new JScrollPane(tablaClasificacion);
 		JButton btnActualizar =  new JButton("Actualizar clasificacion");
@@ -60,13 +68,26 @@ public class PanelClasificacion extends JPanel{
 		add(scroll, BorderLayout.CENTER);
 		add(panelBotones, BorderLayout.SOUTH);
 		
+		actualizarClasificacion();
 	}
-	
+	//cargar torneos desde la base de datos
 	private void cargarTorneos() {
+		
+		Torneo seleccionado = (Torneo) comboTorneos.getSelectedItem();
+		
 		comboTorneos.removeAllItems();
 		
-		for (Torneo torneo : DatosCompeticion.torneos) {
+		List<Torneo> torneos = torneoDao.listar();
+		
+		DatosCompeticion.torneos.clear();
+		DatosCompeticion.torneos.addAll(torneos);
+		
+		for (Torneo torneo : torneos) {
 			comboTorneos.addItem(torneo);
+			
+			if (seleccionado != null && seleccionado.getId() == torneo.getId()) {
+				comboTorneos.setSelectedItem(torneo);
+			}
 		}
 	}
 	
@@ -84,32 +105,32 @@ public class PanelClasificacion extends JPanel{
 			return;
 		}
 		
-		List<EquipoClasificacion> equipos = new ArrayList<>();
+		List<Equipo> equiposBD = equipoDao.listarPorTorneo(torneo.getId());
+		List<Partido> partidosBD = partidoDao.listarPorTorneo(torneo.getId());
 		
-		for (Equipo equipo : torneo.getEquipos()) {
-			buscarOCrearEquipo(equipos, equipo.getNombre());
+		List<EquipoClasificacion> clasificacion = new ArrayList<>();
+		
+		for (Equipo equipo : equiposBD) {
+			clasificacion.add(new EquipoClasificacion(equipo.getNombre()));
 		}
 		//recorrer partidos
-		for (Partido partido: DatosCompeticion.partidos) {
-			if(partido.getTorneo().getId() != torneo.getId()) {
+		for (Partido partido: partidosBD) {
+			//solo contar los jugados
+
+			if(!partido.isJugado()) {
 				continue;
 		}
-			String local = partido.getEquipoLocal().getNombre();
-			String visitante = partido.getEquipoVisitante().getNombre();
+			String nombreLocal = partido.getEquipoLocal().getNombre();
+			String nombreVisitante = partido.getEquipoVisitante().getNombre();
 
-			buscarOCrearEquipo(equipos, local);
-			buscarOCrearEquipo(equipos, visitante);
-			
-			//solo contar los jugados
-			if (!partido.isJugado()) {
-				continue;
-			}
+			EquipoClasificacion local = buscarEquipo(clasificacion, nombreLocal);
+			EquipoClasificacion visitante = buscarEquipo(clasificacion, nombreVisitante);
 			
 			int golesLocal = partido.getGolesLocal();
 			int golesVisitante = partido.getGolesVisitante();
 			
-			EquipoClasificacion eLocal = buscarEquipo(equipos, local);
-			EquipoClasificacion eVisitante = buscarEquipo(equipos, visitante);
+			EquipoClasificacion eLocal = buscarEquipo(clasificacion, local);
+			EquipoClasificacion eVisitante = buscarEquipo(clasificacion, visitante);
 			
 			//partidos jugados
 				eLocal.pj++;
@@ -145,30 +166,18 @@ public class PanelClasificacion extends JPanel{
 			equipo.dg = equipo.gf - equipo.gc;
 		}
 		
-		//ordenar clasificacion
-		Collections.sort(equipos, new Comparator<EquipoClasificacion>() {
-			
-			@Override
-			public int compare(EquipoClasificacion e1, EquipoClasificacion e2) {
-				//puntos
-				if(e1.puntos != e2.puntos) {
-					return Integer.compare(e2.puntos, e1.puntos);
-				}
-				//diferencia de goles
-				if(e1.dg != e2.dg ) {
-					return Integer.compare(e2.dg, e1.dg);
-				}
-				//goles a favor
-				return Integer.compare(e2.gf, e1.gf);
-			}
-		});
+		//ordenar clasificacion //IAG
+		clasificacion.sort(Comparator.comparingInt((EquipoClasificacion e) -> e.puntos).reversed().
+				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed()).
+				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed())
+				);
 		
 		
 		List<Object[]> datos = new ArrayList<>();
 		
-		for (int i=0; i < equipos.size(); i++) {
+		for (int i=0; i < clasificacion.size(); i++) {
 			
-			EquipoClasificacion e = equipos.get(i);
+			EquipoClasificacion e = clasificacion.get(i);
 			
 			datos.add(new Object[] { i + 1, e.nombre, e.pj, e.pg, e.pe, e.pp, e.gf, e.gc, e.dg, e.puntos		
 			});
@@ -176,12 +185,6 @@ public class PanelClasificacion extends JPanel{
 		modelo.actualizarDatos(datos);
 	}
 	
-	private void buscarOCrearEquipo (List<EquipoClasificacion> equipos, String nombre) {
-		
-		if (buscarEquipo(equipos,nombre) == null)  {
-			equipos.add(new EquipoClasificacion(nombre));
-		}
-	}
 	
 	private EquipoClasificacion buscarEquipo(List<EquipoClasificacion> equipos, String nombre) {
 		
@@ -193,7 +196,7 @@ public class PanelClasificacion extends JPanel{
 		return null;
 	}
 	
-	//calcular estadisticas
+	//clase para calcular estadisticas
 	private static class EquipoClasificacion {
 		String nombre;
 		
@@ -217,5 +220,6 @@ public class PanelClasificacion extends JPanel{
 	
 	public void recargarTorneos() {
 		cargarTorneos();
+		actualizarClasificacion();
 	}
 }
