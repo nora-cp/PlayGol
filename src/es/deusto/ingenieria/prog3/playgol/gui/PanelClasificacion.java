@@ -122,15 +122,16 @@ public class PanelClasificacion extends JPanel{
 		}
 			String nombreLocal = partido.getEquipoLocal().getNombre();
 			String nombreVisitante = partido.getEquipoVisitante().getNombre();
-
-			EquipoClasificacion local = buscarEquipo(clasificacion, nombreLocal);
-			EquipoClasificacion visitante = buscarEquipo(clasificacion, nombreVisitante);
+			
+			EquipoClasificacion eLocal = buscarEquipo(clasificacion, nombreLocal);
+			EquipoClasificacion eVisitante = buscarEquipo(clasificacion, nombreVisitante);
+			
+			if(eLocal == null || eVisitante == null ) {
+				continue;
+			}
 			
 			int golesLocal = partido.getGolesLocal();
 			int golesVisitante = partido.getGolesVisitante();
-			
-			EquipoClasificacion eLocal = buscarEquipo(clasificacion, local);
-			EquipoClasificacion eVisitante = buscarEquipo(clasificacion, visitante);
 			
 			//partidos jugados
 				eLocal.pj++;
@@ -162,7 +163,7 @@ public class PanelClasificacion extends JPanel{
 		}
 		
 		//calcular diferencia de goles
-		for (EquipoClasificacion equipo : equipos) {
+		for (EquipoClasificacion equipo : clasificacion) {
 			equipo.dg = equipo.gf - equipo.gc;
 		}
 		

@@ -16,6 +16,7 @@ import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaPartidos;
+import es.deusto.ingenieria.prog3.playgol.gui.renderer.RendererPartidos;
 
 public class PanelPartidos extends JPanel{
 	
