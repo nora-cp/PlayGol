@@ -11,16 +11,27 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+import es.deusto.ingenieria.prog3.playgol.db.UsuarioDAO;
+import es.deusto.ingenieria.prog3.playgol.domain.Usuario;
+
 public class VentanaLogin extends JFrame {
+
+	private static final long serialVersionUID = 1L;
 
 	private JTextField txtUsuario;
 	private JPasswordField txtContrasena;
 
+	private UsuarioDAO usuarioDAO;
+
 	public VentanaLogin() {
-		setTitle("PlayGol - Login");
+
+		usuarioDAO = new UsuarioDAO();
+
+		setTitle("PlayGol - Inicio de sesión");
 		setSize(400, 250);
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setLocationRelativeTo(null);
+		setResizable(false);
 
 		JPanel panelPrincipal = new JPanel(new BorderLayout(10, 10));
 
@@ -28,11 +39,13 @@ public class VentanaLogin extends JFrame {
 
 		JPanel panelDatos = new JPanel(new GridLayout(2, 2, 10, 10));
 
-		panelDatos.add(new JLabel("Usuario: "));
+		panelDatos.add(new JLabel("Usuario:"));
+
 		txtUsuario = new JTextField();
 		panelDatos.add(txtUsuario);
 
-		panelDatos.add(new JLabel("COntraseña: "));
+		panelDatos.add(new JLabel("Contraseña:"));
+
 		txtContrasena = new JPasswordField();
 		panelDatos.add(txtContrasena);
 
@@ -40,6 +53,7 @@ public class VentanaLogin extends JFrame {
 		JButton btnSalir = new JButton("Salir");
 
 		JPanel panelBotones = new JPanel();
+
 		panelBotones.add(btnEntrar);
 		panelBotones.add(btnSalir);
 
@@ -49,31 +63,53 @@ public class VentanaLogin extends JFrame {
 
 		add(panelPrincipal);
 
+		// Evento del botón Entrar
 		btnEntrar.addActionListener(e -> comprobarLogin());
+
+		// Evento del botón Salir
 		btnSalir.addActionListener(e -> System.exit(0));
 
-		// Enter permite iniciar sesion
+		// Enter en contraseña inicia sesión
 		txtContrasena.addActionListener(e -> comprobarLogin());
+
+		// Enter en usuario pasa a contraseña
 		txtUsuario.addActionListener(e -> txtContrasena.requestFocus());
 	}
 
 	private void comprobarLogin() {
-		String usuario = txtUsuario.getText();
+
+		String nombreUsuario = txtUsuario.getText().trim();
+
 		String contrasena = new String(txtContrasena.getPassword());
 
-		if (usuario.equals("admin") && contrasena.equals("1234")) {
-			JOptionPane.showMessageDialog(this, "Bienvenido a PlayGol");
+		if (nombreUsuario.isEmpty() || contrasena.isEmpty()) {
+
+			JOptionPane.showMessageDialog(this, "Introduce el usuario y la contraseña.", "Datos incompletos",
+					JOptionPane.WARNING_MESSAGE);
+
+			return;
+		}
+
+		// Comprobar credenciales en SQLite
+		Usuario usuario = usuarioDAO.validarLogin(nombreUsuario, contrasena);
+
+		if (usuario != null) {
+
+			JOptionPane.showMessageDialog(this, "Bienvenido, " + usuario.getNombre() + ".");
 
 			VentanaPrincipal ventana = new VentanaPrincipal();
+
 			ventana.setVisible(true);
 
 			dispose();
+
 		} else {
-			JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos", "Error de acceso",
+
+			JOptionPane.showMessageDialog(this, "Usuario o contraseña incorrectos.", "Error de acceso",
 					JOptionPane.ERROR_MESSAGE);
 
 			txtContrasena.setText("");
+			txtContrasena.requestFocus();
 		}
 	}
-
 }
