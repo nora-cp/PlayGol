@@ -11,11 +11,16 @@ import javax.swing.table.DefaultTableModel;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
+import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaPartidos;
 
 public class PanelPartidos extends JPanel{
 	
+	/**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
 	private JTable tablaPartidos;
-	private DefaultTableModel modelo;	
+	private ModeloTablaPartidos modelo;	
 	private JComboBox<Torneo> comboTorneos;
 	
 	public PanelPartidos() {
@@ -31,15 +36,8 @@ public class PanelPartidos extends JPanel{
 		panelSuperior.add(lblTitulo);
 		panelSuperior.add(new JLabel("Torneo"));
 		panelSuperior.add(comboTorneos);
-		
-		String[] columnas = {"ID", "Torneo", "Local", "Visitante", "Fecha", "Resultado", "Estado"};
-		
-		modelo = new DefaultTableModel(null, columnas) {
-			@Override
-			public boolean isCellEditable(int fila, int columna) {
-				return false;
-			}
-		};
+				
+		modelo = new ModeloTablaPartidos(DatosCompeticion.partidos);
 			
 		tablaPartidos = new JTable(modelo);
 		
@@ -133,51 +131,39 @@ public class PanelPartidos extends JPanel{
 		
 		return idMayor + 1;
 	}
-	
+	// ADAPTADO CON IA
 	public void actualizarTabla() {
-		modelo.setRowCount(0);
+		modelo.actualizarTabla();
 		
 		Torneo torneo = getTorneoSeleccionado();
 		
 		if (torneo == null) {
+			tablaPartidos.setRowSorter(null);
 			return;
 		}
 		
-		for(Partido partido: DatosCompeticion.partidos) {
-			if (partido.getTorneo().getId() == torneo.getId()) {
-				String resultado;
-				
-				if (partido.isJugado()) {
-					resultado = partido.getGolesLocal() + " - " + partido.getGolesVisitante();
-				} else {
-					resultado = "-";
-				}
-				
-				String estado = partido.isJugado() ? "Jugado" : "Pendiente";
-				
-				modelo.addRow(new Object[] {
-						partido.getId(),
-						partido.getTorneo().getNombre(),
-						partido.getEquipoLocal().getNombre(),
-						partido.getEquipoVisitante().getNombre(),
-						partido.getFecha(),
-						resultado,
-						estado
-				});
-								
-			}
-		}
+		javax.swing.table.TableRowSorter<ModeloTablaPartidos> sorter =
+                new javax.swing.table.TableRowSorter<>(modelo);
+
+        tablaPartidos.setRowSorter(sorter);
+
+        sorter.setRowFilter(
+                new javax.swing.RowFilter<ModeloTablaPartidos, Integer>() {
+
+                    @Override
+                    public boolean include(
+                            Entry<? extends ModeloTablaPartidos, ? extends Integer> entry) {
+
+                        int fila = entry.getIdentifier();
+
+                        Partido partido = modelo.getPartidoAt(fila);
+
+                        return partido.getTorneo().getId() == torneo.getId();
+             }
+          }          
+        );
 	}
-	
-	private Partido buscarPartido(int id) {
-		for (Partido partido : DatosCompeticion.partidos) {
-			if  (partido.getId() == id) {
-				return partido;
-			}
-		}
-		return null;
-	}
-	
+		
 	private Partido partidoSeleccionado() {
 		int fila = tablaPartidos.getSelectedRow();
 		if (fila == -1) {
@@ -185,8 +171,8 @@ public class PanelPartidos extends JPanel{
 			return null;
 		}
 		
-		int id = (int) modelo.getValueAt(fila, 0);
-		return buscarPartido(id);
+		int filaModelo = tablaPartidos.convertRowIndexToModel(fila);
+		return modelo.getPartidoAt(filaModelo);
 	}
 	
 	private void registrarResultado( ) {
