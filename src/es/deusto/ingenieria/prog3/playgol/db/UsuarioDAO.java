@@ -1,3 +1,4 @@
+
 package es.deusto.ingenieria.prog3.playgol.db;
 
 import java.sql.Connection;
@@ -11,10 +12,10 @@ import es.deusto.ingenieria.prog3.playgol.domain.Usuario;
 
 public class UsuarioDAO {
 
-	// INSERTAR USUARIO
-	public void insertar(Usuario usuario) {
+	// Insertar usuario
+	public boolean insertar(Usuario usuario) {
 
-		String sql = "INSERT INTO usuario (nombre, nombreUsuario, contrasena) VALUES (?, ?, ?)";
+		String sql = "INSERT INTO usuario (nombre, nombreUsuario, contrasena) " + "VALUES (?, ?, ?)";
 
 		try (Connection con = ConexionBD.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -22,14 +23,17 @@ public class UsuarioDAO {
 			ps.setString(2, usuario.getNombreUsuario());
 			ps.setString(3, usuario.getContrasena());
 
-			ps.executeUpdate();
+			return ps.executeUpdate() > 0;
 
 		} catch (SQLException e) {
-			e.printStackTrace();
+
+			System.err.println("Error al insertar usuario: " + e.getMessage());
+
+			return false;
 		}
 	}
 
-	// LISTAR USUARIOS
+	// Listar usuarios
 	public List<Usuario> listar() {
 
 		List<Usuario> usuarios = new ArrayList<>();
@@ -49,16 +53,17 @@ public class UsuarioDAO {
 			}
 
 		} catch (SQLException e) {
-			e.printStackTrace();
+
+			System.err.println("Error al consultar usuarios: " + e.getMessage());
 		}
 
 		return usuarios;
 	}
 
-	// BUSCAR USUARIO POR NOMBRE DE USUARIO
+	// Buscar usuario por nombre de usuario
 	public Usuario buscarPorNombreUsuario(String nombreUsuario) {
 
-		String sql = "SELECT * FROM usuario WHERE nombreUsuario=?";
+		String sql = "SELECT * FROM usuario WHERE nombreUsuario = ?";
 
 		try (Connection con = ConexionBD.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -74,16 +79,17 @@ public class UsuarioDAO {
 			}
 
 		} catch (SQLException e) {
-			e.printStackTrace();
+
+			System.err.println("Error al buscar usuario: " + e.getMessage());
 		}
 
 		return null;
 	}
 
-	// VALIDAR LOGIN
+	// Validar login
 	public Usuario validarLogin(String nombreUsuario, String contrasena) {
 
-		String sql = "SELECT * FROM usuario WHERE nombreUsuario=? AND contrasena=?";
+		String sql = "SELECT * FROM usuario " + "WHERE nombreUsuario = ? AND contrasena = ?";
 
 		try (Connection con = ConexionBD.conectar(); PreparedStatement ps = con.prepareStatement(sql)) {
 
@@ -100,7 +106,8 @@ public class UsuarioDAO {
 			}
 
 		} catch (SQLException e) {
-			e.printStackTrace();
+
+			System.err.println("Error al validar el login: " + e.getMessage());
 		}
 
 		return null;
