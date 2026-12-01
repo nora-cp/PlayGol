@@ -3,6 +3,7 @@ package es.deusto.ingenieria.prog3.playgol.gui;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
+import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaClasificacion;
 import es.deusto.ingenieria.prog3.playgol.gui.renderer.RendererClasificacion;
 
 import java.awt.BorderLayout;
@@ -18,7 +19,7 @@ import javax.swing.table.DefaultTableModel;
 public class PanelClasificacion extends JPanel{
 	
 	private JTable tablaClasificacion;
-	private DefaultTableModel modelo;
+	private ModeloTablaClasificacion modelo;
 	private JComboBox<Torneo> comboTorneos;
 	
 	public PanelClasificacion() {
@@ -35,16 +36,9 @@ public class PanelClasificacion extends JPanel{
 		panelSuperior.add(new JLabel("Torneo:"));
 		panelSuperior.add(comboTorneos);
 		
-		String[] columnas = { "Posición", "Equipo", "PJ", "PG", "PE", "PP", "GF", "GC", "DG", "Puntos"				
-		};
 		
-		modelo = new DefaultTableModel(null,columnas) {
-			@Override
-			public boolean isCellEditable(int fila, int columna) {
-				return false;
-			}
-			
-		};
+		
+		modelo = new ModeloTablaClasificacion();
 		
 		tablaClasificacion = new JTable(modelo);
 		
@@ -80,15 +74,13 @@ public class PanelClasificacion extends JPanel{
 		return (Torneo) comboTorneos.getSelectedItem();
 	}
 
-
-	
 	
 	private void actualizarClasificacion() {
 		
 		Torneo torneo = getTorneoSeleccionado();
 		
 		if (torneo == null) {
-			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
+			modelo.actualizarDatos(new ArrayList<Object[]>());;
 			return;
 		}
 		
@@ -171,16 +163,17 @@ public class PanelClasificacion extends JPanel{
 			}
 		});
 		
-		//vaciar tabla anterior
-		modelo.setRowCount(0);
 		
-		//mostrar clasificacion
+		List<Object[]> datos = new ArrayList<>();
+		
 		for (int i=0; i < equipos.size(); i++) {
+			
 			EquipoClasificacion e = equipos.get(i);
 			
-			modelo.addRow(new Object[] { i + 1, e.nombre, e.pj, e.pg, e.pe, e.pp, e.gf, e.gc, e.dg, e.puntos		
+			datos.add(new Object[] { i + 1, e.nombre, e.pj, e.pg, e.pe, e.pp, e.gf, e.gc, e.dg, e.puntos		
 			});
-		}		
+		}	
+		modelo.actualizarDatos(datos);
 	}
 	
 	private void buscarOCrearEquipo (List<EquipoClasificacion> equipos, String nombre) {
