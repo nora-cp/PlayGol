@@ -1,5 +1,4 @@
 package es.deusto.ingenieria.prog3.playgol.main;
-
 import javax.swing.SwingUtilities;
 
 import es.deusto.ingenieria.prog3.playgol.db.CrearTablas;
