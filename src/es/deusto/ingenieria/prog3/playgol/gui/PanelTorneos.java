@@ -1,39 +1,47 @@
+
 package es.deusto.ingenieria.prog3.playgol.gui;
 
 import java.awt.BorderLayout;
-import java.awt.GridLayout;
-import javax.swing.JOptionPane;
-import javax.swing.JTextField;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.util.List;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
-import javax.swing.table.DefaultTableModel;
-import javax.swing.JComboBox;
+import javax.swing.JTextField;
+
+import es.deusto.ingenieria.prog3.playgol.db.TorneoDAO;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaTorneos;
 
 public class PanelTorneos extends JPanel {
 
-	/**
-	 * 
-	 */
 	private static final long serialVersionUID = 1L;
+
 	private JTable tablaTorneos;
 	private ModeloTablaTorneos modelo;
+	private TorneoDAO dao;
 
 	public PanelTorneos() {
 
 		setLayout(new BorderLayout(10, 10));
+
+		dao = new TorneoDAO();
+
 		JLabel lblTitulo = new JLabel("GESTION DE TORNEOS");
 
 		JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.LEFT));
+
 		panelSuperior.add(lblTitulo);
 
-		// Tabla
+		// Cargar los torneos de SQLite
+		DatosCompeticion.torneos.clear();
+		DatosCompeticion.torneos.addAll(dao.listar());
 
 		modelo = new ModeloTablaTorneos(DatosCompeticion.torneos);
 
@@ -42,28 +50,24 @@ public class PanelTorneos extends JPanel {
 		JScrollPane scroll = new JScrollPane(tablaTorneos);
 
 		// Botones
-
 		JButton btnAnadir = new JButton("Añadir");
 		JButton btnModificar = new JButton("Modificar");
 		JButton btnEliminar = new JButton("Eliminar");
 		JButton btnConsultar = new JButton("Consultar");
 
 		JPanel panelBotones = new JPanel();
+
 		panelBotones.add(btnAnadir);
 		panelBotones.add(btnModificar);
 		panelBotones.add(btnEliminar);
 		panelBotones.add(btnConsultar);
 
-		// AÑADIR TORNEO
 		btnAnadir.addActionListener(e -> anadirTorneo());
 
-		// MODIFICAR TORNEO
 		btnModificar.addActionListener(e -> modificarTorneo());
 
-		// ELIMINAR TORNEO
 		btnEliminar.addActionListener(e -> eliminarTorneo());
 
-		// CONSULTAR TORNEO
 		btnConsultar.addActionListener(e -> consultarTorneo());
 
 		add(panelSuperior, BorderLayout.NORTH);
@@ -73,6 +77,7 @@ public class PanelTorneos extends JPanel {
 		actualizarTabla();
 	}
 
+	// AÑADIR TORNEO
 	private void anadirTorneo() {
 
 		JTextField txtNombre = new JTextField();
@@ -99,6 +104,7 @@ public class PanelTorneos extends JPanel {
 
 			String nombre = txtNombre.getText().trim();
 			String temporada = txtTemporada.getText().trim();
+
 			String estado = comboEstado.getSelectedItem().toString();
 
 			if (nombre.isEmpty() || temporada.isEmpty()) {
@@ -108,27 +114,28 @@ public class PanelTorneos extends JPanel {
 				return;
 			}
 
-			int id = obtenerNuevoID();
+			Torneo torneo = new Torneo(0, nombre, temporada, estado);
 
-			Torneo torneo = new Torneo(
-					id,
-					nombre,
-					temporada,
-					estado
-				);
-			DatosCompeticion.torneos.add(torneo);
-			
+			dao.insertar(torneo);
+
 			actualizarTabla();
-			
-			JOptionPane.showMessageDialog(
-					this,
-					"Torneo añadido correctamente"
-				);
+
+			if (torneo.getId() > 0) {
+
+				JOptionPane.showMessageDialog(this, "Torneo añadido correctamente.");
+
+			} else {
+
+				JOptionPane.showMessageDialog(this,
+						"No se ha podido guardar el torneo. " + "Comprueba la conexión con la base de datos.", "Error",
+						JOptionPane.ERROR_MESSAGE);
+			}
 		}
 	}
 
+	// MODIFICAR TORNEO
 	private void modificarTorneo() {
-		
+
 		Torneo torneo = obtenerTorneoSeleccionado();
 
 		if (torneo == null) {
@@ -142,6 +149,7 @@ public class PanelTorneos extends JPanel {
 		String[] estados = { "Pendiente", "En curso", "Finalizado" };
 
 		JComboBox<String> comboEstado = new JComboBox<>(estados);
+
 		comboEstado.setSelectedItem(torneo.getEstado());
 
 		JPanel panel = new JPanel(new GridLayout(3, 2, 5, 5));
@@ -161,107 +169,110 @@ public class PanelTorneos extends JPanel {
 
 			String nombre = txtNombre.getText().trim();
 			String temporada = txtTemporada.getText().trim();
-			
+
 			if (nombre.isEmpty() || temporada.isEmpty()) {
-			    JOptionPane.showMessageDialog(
-			        this,
-			        "Los campos no pueden estar vacíos."
-			    );
-			    return;
+
+				JOptionPane.showMessageDialog(this, "Los campos no pueden estar vacíos.");
+
+				return;
 			}
-			
+
 			torneo.setNombre(nombre);
 			torneo.setTemporada(temporada);
+
 			torneo.setEstado(comboEstado.getSelectedItem().toString());
-			
+
+			dao.modificar(torneo);
+
 			actualizarTabla();
-			
-			JOptionPane.showMessageDialog(
-					this,
-					"Torneo modificado correctamente"
-			);
+
+			JOptionPane.showMessageDialog(this, "Torneo modificado correctamente.");
 		}
 	}
 
+	// ELIMINAR TORNEO
 	private void eliminarTorneo() {
 
 		Torneo torneo = obtenerTorneoSeleccionado();
 
 		if (torneo == null) {
-		    return;
-		}
-		
-		if (!torneo.getEquipos().isEmpty()) {
-		    JOptionPane.showMessageDialog(
-		        this,
-		        "No puedes eliminar un torneo que tenga equipos."
-		    );
-		    return;
+			return;
 		}
 
-		int opcion = JOptionPane.showConfirmDialog(this, "¿Seguro que quieres eliminar el torneo?", "Eliminar torneo",
+		int opcion = JOptionPane.showConfirmDialog(this,
+				"¿Seguro que quieres eliminar el torneo " + torneo.getNombre() + "?", "Eliminar torneo",
 				JOptionPane.YES_NO_OPTION);
 
 		if (opcion == JOptionPane.YES_OPTION) {
-			DatosCompeticion.torneos.remove(torneo);
+
+			dao.eliminar(torneo.getId());
 
 			actualizarTabla();
 
-			JOptionPane.showMessageDialog(
-			    this,
-			    "Torneo eliminado correctamente."
-			);
+			// Comprobar si sigue existiendo
+			if (dao.buscarPorId(torneo.getId()) == null) {
+
+				JOptionPane.showMessageDialog(this, "Torneo eliminado correctamente.");
+
+			} else {
+
+				JOptionPane.showMessageDialog(this,
+						"No se puede eliminar el torneo. " + "Puede tener equipos o partidos asociados.", "Error",
+						JOptionPane.ERROR_MESSAGE);
+			}
 		}
 	}
 
+	// CONSULTAR TORNEO
 	private void consultarTorneo() {
 
-		Torneo torneo = obtenerTorneoSeleccionado();
+		Torneo seleccionado = obtenerTorneoSeleccionado();
 
-				if (torneo != null) {
-					return;
-				}
+		if (seleccionado == null) {
+			return;
+		}
 
-				    JOptionPane.showMessageDialog(
-				        this,
-				        "ID: " + torneo.getId()
-				        + "\nNombre: " + torneo.getNombre()
-				        + "\nTemporada: " + torneo.getTemporada()
-				        + "\nEstado: " + torneo.getEstado()
-				        + "\nNúmero de equipos: " + torneo.getEquipos().size(),
-				        "Información del torneo",
-				        JOptionPane.INFORMATION_MESSAGE
-				    );
-				}
+		// Consultar directamente SQLite
+		Torneo torneo = dao.buscarPorId(seleccionado.getId());
 
+		if (torneo == null) {
 
-	private int obtenerNuevoID() {
+			JOptionPane.showMessageDialog(this, "No se ha encontrado el torneo.");
 
-		int max = 0;
+			return;
+		}
 
-		for (Torneo torneo : DatosCompeticion.torneos) {
-
-            if (torneo.getId() > max) {
-                max = torneo.getId();
-            }
-        }
-		
-		return max + 1;
+		JOptionPane.showMessageDialog(
+				this, "ID: " + torneo.getId() + "\nNombre: " + torneo.getNombre() + "\nTemporada: "
+						+ torneo.getTemporada() + "\nEstado: " + torneo.getEstado(),
+				"Información del torneo", JOptionPane.INFORMATION_MESSAGE);
 	}
-	
-	// BUSCAR TORNEO
-    private Torneo obtenerTorneoSeleccionado() {
-    	int fila = tablaTorneos.getSelectedRow();
-    	
-    	if (fila == -1) {
-			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
-			return null;
-			}
-    	return modelo.getTorneoAt(tablaTorneos.convertRowIndexToModel(fila));
-    }
 
-    // ACTUALIZAR TABLA
-    public void actualizarTabla() {
-    	modelo.actualizarTabla();
-    }
+	// OBTENER TORNEO SELECCIONADO
+	private Torneo obtenerTorneoSeleccionado() {
+
+		int fila = tablaTorneos.getSelectedRow();
+
+		if (fila == -1) {
+
+			JOptionPane.showMessageDialog(this, "Selecciona un torneo.");
+
+			return null;
+		}
+
+		fila = tablaTorneos.convertRowIndexToModel(fila);
+
+		return modelo.getTorneoAt(fila);
+	}
+
+	// ACTUALIZAR TABLA
+	public void actualizarTabla() {
+
+		List<Torneo> torneosBD = dao.listar();
+
+		DatosCompeticion.torneos.clear();
+		DatosCompeticion.torneos.addAll(torneosBD);
+
+		modelo.actualizarTabla();
+	}
 }
