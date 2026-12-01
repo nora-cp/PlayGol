@@ -7,7 +7,11 @@ import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
 
+import es.deusto.ingenieria.prog3.playgol.db.EquipoDAO;
+import es.deusto.ingenieria.prog3.playgol.db.PartidoDAO;
+import es.deusto.ingenieria.prog3.playgol.db.TorneoDAO;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
@@ -22,6 +26,10 @@ public class PanelPartidos extends JPanel{
 	private JTable tablaPartidos;
 	private ModeloTablaPartidos modelo;	
 	private JComboBox<Torneo> comboTorneos;
+	
+	private final PartidoDAO partidoDao = new PartidoDAO();
+	private final EquipoDAO equipoDao = new EquipoDAO();
+	private final TorneoDAO torneoDao = new TorneoDAO();
 	
 	public PanelPartidos() {
 		
@@ -40,6 +48,9 @@ public class PanelPartidos extends JPanel{
 		modelo = new ModeloTablaPartidos(DatosCompeticion.partidos);
 			
 		tablaPartidos = new JTable(modelo);
+		
+		tablaPartidos.setDefaultRenderer(Object.class, new RendererPartidos());
+		tablaPartidos.setDefaultRenderer(Integer.class, new RendererPartidos());
 		
 		JScrollPane scroll = new JScrollPane(tablaPartidos);
 		
@@ -73,11 +84,30 @@ public class PanelPartidos extends JPanel{
 		actualizarTabla();
 	}
 	
+	// cargar datos desde la base de datos
+	private void cargarDatos() {
+		DatosCompeticion.torneos.clear();
+		DatosCompeticion.torneos.addAll(torneoDao.listar());
+		
+		DatosCompeticion.equipos.clear();
+		DatosCompeticion.equipos.addAll(equipoDao.listar());
+		
+		DatosCompeticion.partidos.clear();
+		DatosCompeticion.partidos.addAll(partidoDao.listar());
+	}
+	
 	private void cargarTorneos() {
+		
+		Torneo seleccionado = getTorneoSeleccionado();
+		
 		comboTorneos.removeAllItems();
 		
 		for (Torneo torneo : DatosCompeticion.torneos) {
 			comboTorneos.addItem(torneo);
+			
+			if (seleccionado != null && seleccionado.getId() == torneo.getId()) {
+				comboTorneos.setSelectedItem(torneo);
+			}
 		}
 	}
 	
@@ -92,47 +122,41 @@ public class PanelPartidos extends JPanel{
 			JOptionPane.showMessageDialog(this, "Primero debes crear un torneo");
 			return;
 		}
-		List<Equipo> equipos = torneo.getEquipos();
+		List<Equipo> equipos = equipoDao.listarPorTorneo(torneo.getId());
 		
 		if (equipos.size() < 2) {
 			JOptionPane.showMessageDialog(this, "El torneo necesita al menos 2 equipos");
 			return;
 		}
 		
-		for (Partido partido : DatosCompeticion.partidos) {
-			if (partido.getTorneo().getId() == torneo.getId()) {
+		List<Partido> partidosExistentes = partidoDao.listarPorTorneo(torneo.getId());
+		
+			if (!partidosExistentes.isEmpty()) {
 				JOptionPane.showMessageDialog(this,"Este torneo ya tiene partidos generados");
 				return;
 			}
-		}
+		
 		List<Equipo[]> enfrentamientos = GeneradorPartidos.generar(equipos); 
-		
-		int id = obtenerNuevoID();
-		
+				
 		for (Equipo[] enfrentamiento : enfrentamientos) {
-			Partido partido = new Partido(id, torneo, enfrentamiento[0], enfrentamiento[1], LocalDate.now(), 0, 0, false);
-			DatosCompeticion.partidos.add(partido);
-			torneo.agregarPartido(partido);
-			
-			id++;
+			Partido partido = new Partido(0, torneo, enfrentamiento[0], enfrentamiento[1], LocalDate.now(), 0, 0, false);
+			partidoDao.insertar(partido);
 		}
-		
+		cargarDatos();
 		actualizarTabla();
-		JOptionPane.showMessageDialog(this, "Partidos generados correctamente");
+		
+		JOptionPane.showMessageDialog(this, "Partidos generados y guardados correctamente");
 	}
 	
-	private int obtenerNuevoID() {
-		int idMayor = 0;
-		for (Partido partido : DatosCompeticion.partidos) {
-			if (partido.getId() > idMayor) {
-				idMayor = partido.getId();
-			}
-		}
-		
-		return idMayor + 1;
-	}
+
 	// ADAPTADO CON IA
 	public void actualizarTabla() {
+		
+		if(modelo == null) {
+			return;
+		}
+		
+		cargarDatos();
 		modelo.actualizarTabla();
 		
 		Torneo torneo = getTorneoSeleccionado();
@@ -142,13 +166,11 @@ public class PanelPartidos extends JPanel{
 			return;
 		}
 		
-		javax.swing.table.TableRowSorter<ModeloTablaPartidos> sorter =
-                new javax.swing.table.TableRowSorter<>(modelo);
+		TableRowSorter<ModeloTablaPartidos> sorter = new TableRowSorter<>(modelo);
 
         tablaPartidos.setRowSorter(sorter);
 
-        sorter.setRowFilter(
-                new javax.swing.RowFilter<ModeloTablaPartidos, Integer>() {
+        sorter.setRowFilter(new RowFilter<ModeloTablaPartidos, Integer>() {
 
                     @Override
                     public boolean include(
@@ -205,6 +227,9 @@ public class PanelPartidos extends JPanel{
 			
 			partido.registrarResultado(gl, gv);
 			
+			partidoDao.modificar(partido);
+			
+			cargarDatos();
 			actualizarTabla();
 			
 			JOptionPane.showMessageDialog(this, "Resultado registrado correctamente");
@@ -229,17 +254,19 @@ public class PanelPartidos extends JPanel{
 				"Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 		
 		if (respuesta == JOptionPane.YES_OPTION) {
-			 DatosCompeticion.partidos.remove(partido);
-			 partido.getTorneo().eliminarPartido(partido);
+			partidoDao.eliminar(partido.getId());
+			 cargarDatos();
 			 actualizarTabla();
+			 
+			 JOptionPane.showMessageDialog(this, "Partido eliminado");
 			 
 		 }
 	}
 	
 	public void recargarTorneos() {
+		cargarDatos();
 		cargarTorneos();
 		actualizarTabla();
 	}
-	
-	
+
 }
