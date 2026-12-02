@@ -170,7 +170,7 @@ public class PanelClasificacion extends JPanel{
 		//ordenar clasificacion //IAG
 		clasificacion.sort(Comparator.comparingInt((EquipoClasificacion e) -> e.puntos).reversed().
 				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed()).
-				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed())
+				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.gf).reversed())
 				);
 		
 		

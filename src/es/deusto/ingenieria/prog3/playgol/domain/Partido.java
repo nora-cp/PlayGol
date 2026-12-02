@@ -104,7 +104,7 @@ public class Partido {
 	@Override
 	public String toString() {
 		if (!jugado) {
-		return equipoLocal + " - " + equipoVisitante + " (Pentiente)";
+		return equipoLocal + " - " + equipoVisitante + " (Pendiente)";
 		}
 		
 		return equipoLocal + " " + golesLocal + " - " + golesVisitante + " " + equipoVisitante;
