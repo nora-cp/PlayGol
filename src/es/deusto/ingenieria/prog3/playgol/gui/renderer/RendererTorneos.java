@@ -33,8 +33,10 @@ public class RendererTorneos extends DefaultTableCellRenderer{
 			switch( value.toString()) {
 			case "En curso":
 				c.setForeground(new Color(0, 130, 60));
+				break;
 			case "Pendiente":
 				c.setForeground(new Color(220, 130, 0));
+				break;
 			case "Finalizado":
 				c.setForeground(Color.GRAY);
 				break;

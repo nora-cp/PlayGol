@@ -4,6 +4,7 @@ import es.deusto.ingenieria.prog3.playgol.db.EquipoDAO;
 import es.deusto.ingenieria.prog3.playgol.db.PartidoDAO;
 import es.deusto.ingenieria.prog3.playgol.db.TorneoDAO;
 import es.deusto.ingenieria.prog3.playgol.domain.Equipo;
+import es.deusto.ingenieria.prog3.playgol.domain.OrdenacionRecursiva;
 import es.deusto.ingenieria.prog3.playgol.domain.Partido;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaClasificacion;
@@ -18,12 +19,15 @@ import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import es.deusto.ingenieria.prog3.playgol.domain.OrdenacionRecursiva;
+import es.deusto.ingenieria.prog3.playgol.domain.OrdenacionRecursiva;
 
 public class PanelClasificacion extends JPanel{
 	
 	private JTable tablaClasificacion;
 	private ModeloTablaClasificacion modelo;
 	private JComboBox<Torneo> comboTorneos;
+	
 	
 	private final PartidoDAO partidoDao = new PartidoDAO();
 	private final EquipoDAO equipoDao = new EquipoDAO();
@@ -167,12 +171,13 @@ public class PanelClasificacion extends JPanel{
 			equipo.dg = equipo.gf - equipo.gc;
 		}
 		
-		//ordenar clasificacion //IAG
-		clasificacion.sort(Comparator.comparingInt((EquipoClasificacion e) -> e.puntos).reversed().
-				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed()).
-				thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.gf).reversed())
-				);
+		//ordenar clasificacion //IAG : crear el comparador
+		Comparator<EquipoClasificacion> criterio = Comparator
+				.comparingInt((EquipoClasificacion e) -> e.puntos).reversed()
+				.thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.dg).reversed())
+				.thenComparing(Comparator.comparingInt((EquipoClasificacion e) -> e.gf).reversed());
 		
+		clasificacion = OrdenacionRecursiva.mergeSort(clasificacion, criterio);
 		
 		List<Object[]> datos = new ArrayList<>();
 		
