@@ -4,6 +4,8 @@ package es.deusto.ingenieria.prog3.playgol.gui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 
 import javax.swing.JButton;
@@ -18,6 +20,7 @@ import javax.swing.JTextField;
 import es.deusto.ingenieria.prog3.playgol.db.TorneoDAO;
 import es.deusto.ingenieria.prog3.playgol.domain.Torneo;
 import es.deusto.ingenieria.prog3.playgol.gui.modelo.ModeloTablaTorneos;
+import es.deusto.ingenieria.prog3.playgol.gui.renderer.RendererTorneos;
 
 public class PanelTorneos extends JPanel {
 
@@ -46,6 +49,20 @@ public class PanelTorneos extends JPanel {
 		modelo = new ModeloTablaTorneos(DatosCompeticion.torneos);
 
 		tablaTorneos = new JTable(modelo);
+		
+		
+		
+		tablaTorneos.addMouseListener(new MouseAdapter() {
+
+			@Override
+			public void mouseClicked(MouseEvent e) {
+				// TODO Auto-generated method stubç
+				if (e.getClickCount() == 2 && tablaTorneos.rowAtPoint(e.getPoint()) != -1) {
+					consultarTorneo();
+				}
+			}		
+		});
+
 
 		JScrollPane scroll = new JScrollPane(tablaTorneos);
 
