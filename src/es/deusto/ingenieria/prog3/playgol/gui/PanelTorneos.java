@@ -4,6 +4,8 @@ package es.deusto.ingenieria.prog3.playgol.gui;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
@@ -62,7 +64,21 @@ public class PanelTorneos extends JPanel {
 				}
 			}		
 		});
+		
+		tablaTorneos.addKeyListener(new KeyAdapter() {
 
+			@Override
+			public void keyPressed(KeyEvent e) {
+				// TODO Auto-generated method stub
+				if (e.getKeyCode() == KeyEvent.VK_ENTER) {
+					e.consume();
+					consultarTorneo();
+				} else if (e.getKeyCode() == KeyEvent.VK_DELETE) {
+					eliminarTorneo();		
+				}
+			}
+			
+		});
 
 		JScrollPane scroll = new JScrollPane(tablaTorneos);
 
