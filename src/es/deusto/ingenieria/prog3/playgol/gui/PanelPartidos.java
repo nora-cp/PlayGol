@@ -27,6 +27,8 @@ public class PanelPartidos extends JPanel{
 	private JTable tablaPartidos;
 	private ModeloTablaPartidos modelo;	
 	private JComboBox<Torneo> comboTorneos;
+	private JProgressBar barraProgreso;
+	private JButton btnGenerar;
 	
 	private final PartidoDAO partidoDao = new PartidoDAO();
 	private final EquipoDAO equipoDao = new EquipoDAO();
@@ -55,11 +57,16 @@ public class PanelPartidos extends JPanel{
 		
 		JScrollPane scroll = new JScrollPane(tablaPartidos);
 		
-		JButton btnGenerar = new JButton("Generar partidos");
+		btnGenerar = new JButton("Generar partidos");
 		JButton btnResultado = new JButton("Registrar resultado");
 		JButton btnEliminar = new JButton("Eliminar");
 		
+		barraProgreso = new JProgressBar();
+		barraProgreso.setStringPainted(true);
+		barraProgreso.setVisible(false);
+		
 		JPanel panelBotones = new JPanel();
+		panelBotones.add(barraProgreso);
 		panelBotones.add(btnGenerar);
 		panelBotones.add(btnResultado);
 		panelBotones.add(btnEliminar);
@@ -138,15 +145,18 @@ public class PanelPartidos extends JPanel{
 			}
 		
 		List<Equipo[]> enfrentamientos = GeneradorPartidos.generar(equipos); 
-				
-		for (Equipo[] enfrentamiento : enfrentamientos) {
-			Partido partido = new Partido(0, torneo, enfrentamiento[0], enfrentamiento[1], LocalDate.now(), 0, 0, false);
-			partidoDao.insertar(partido);
-		}
-		cargarDatos();
-		actualizarTabla();
 		
-		JOptionPane.showMessageDialog(this, "Partidos generados y guardados correctamente");
+		//IAG (herramienta: ChatGPT)
+				//ADAPTADO (se sustituye el bucle de inserción por un hilo con barra de progreso)
+		barraProgreso.setVisible(true);
+		btnGenerar.setEnabled(false);
+		
+		new HiloGeneradorPartidos(torneo, enfrentamientos, barraProgreso, () -> {
+			btnGenerar.setEnabled(true);
+			cargarDatos();
+			actualizarTabla();
+			JOptionPane.showMessageDialog(this, "Partidos generados y guardados correctamente");
+		}).start();
 	}
 	
 
