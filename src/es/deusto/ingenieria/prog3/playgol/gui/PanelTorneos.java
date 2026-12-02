@@ -52,7 +52,8 @@ public class PanelTorneos extends JPanel {
 
 		tablaTorneos = new JTable(modelo);
 		
-		
+		tablaTorneos.setDefaultRenderer(Object.class, new RendererTorneos());
+		tablaTorneos.setDefaultRenderer(Integer.class, new RendererTorneos());
 		
 		tablaTorneos.addMouseListener(new MouseAdapter() {
 
